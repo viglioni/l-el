@@ -317,6 +317,15 @@ Operates from the git repo containing `default-directory'.  In batch mode
         (cl-pushnew (expand-file-name tfile) modified-files :test #'string=)
         (message "Updated l-version assertion in %s" tfile)))
 
+    ;; Regenerate l-built.el from the freshly-versioned lib/.
+    ;; The bundle is what Cask/package.el consumers actually load, so any
+    ;; release that forgets this step would ship a stale artifact.
+    (let ((built "l-built.el"))
+      (load (expand-file-name "scripts/bundle.el" default-directory) nil t)
+      (l-bundle)
+      (cl-pushnew (expand-file-name built) modified-files :test #'string=)
+      (message "Regenerated %s" built))
+
     ;; Changelog
     (let ((changelog (cond ((file-exists-p "changelog.org") "changelog.org")
                            ((file-exists-p "CHANGELOG.org") "CHANGELOG.org")

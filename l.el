@@ -159,29 +159,30 @@
 ;;
 ;;; Code:
 
-;; Adding /lib to load-path
-(add-to-list 'load-path (file-name-directory (or load-file-name buffer-file-name)))
-(add-to-list 'load-path (expand-file-name "lib" (file-name-directory (or load-file-name buffer-file-name))))
-
-;; Adding /lib path to straight
-(when (fboundp 'straight--repos-dir)
-  (add-to-list 'load-path
-               (straight--repos-dir "l-el/lib")))
-
-
-;; internal library paths
-(require 'l-load-path)
-
-;; core
-(require 'l-main)
-(require 'l-syntax)
-
-;; l-mode
-(require 'l-mode)
-
-;; utilities
-(l-require 'l-function)
-(l-require 'l-typeclasses)
+;; Dev vs consumer dispatch.
+;;
+;; When `lib/' sits next to `l.el' (working tree / straight.el checkout),
+;; we load modules individually from source so contributors can iterate
+;; without rebuilding the bundle.  When `lib/' is absent (Cask/MELPA
+;; install — `package-build's default file spec never copies subdirs),
+;; we load the pre-built bundle `l-built.el' shipped next to `l.el'.
+(let* ((l--root (file-name-directory (or load-file-name buffer-file-name)))
+       (l--lib  (expand-file-name "lib" l--root)))
+  (add-to-list 'load-path l--root)
+  (if (file-directory-p l--lib)
+      ;; dev
+      (progn
+        (add-to-list 'load-path l--lib)
+        (when (fboundp 'straight--repos-dir)
+          (add-to-list 'load-path (straight--repos-dir "l-el/lib")))
+        (require 'l-load-path)
+        (require 'l-main)
+        (require 'l-syntax)
+        (require 'l-mode)
+        (l-require 'l-function)
+        (l-require 'l-typeclasses))
+    ;; consumer
+    (require 'l-built)))
 
 (defun l-version ()
   "Return the current version of l.el.
